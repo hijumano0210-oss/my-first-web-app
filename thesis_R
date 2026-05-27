@@ -1,0 +1,52 @@
+library(ggplot2)
+library(tidyr)
+library(dplyr)
+
+# 1. データ作成
+df <- data.frame(
+  id = 1:10,
+  Peg_big1 = c(90, 110, 79, 62, 47, 47, 48, 38, 60, 51),
+  Peg_big2 = c(76, 60, 53, 77, 38, 36, 35, 35, 40, 51)
+)
+
+# 2. ロング形式に変換
+df_long <- df %>%
+  pivot_longer(cols = starts_with("Peg"), names_to = "condition", values_to = "score")
+
+# 3. プロット
+ggplot(df_long, aes(x = condition, y = score, fill = condition)) +
+  # --- 雲 (半分バイオリン) ---
+  # trim = FALSE にすることで端がぶつ切りになるのを防ぎます
+  geom_violin(
+    aes(x = as.numeric(as.factor(condition)) + 0.2), # 右にずらす
+    stat = "identity", # 密度計算後の形状を維持
+    position = "identity",
+    side = "right",    # ※本来はgghalvesの引数だが、標準では以下で代用
+    trim = FALSE,
+    alpha = 0.5
+  ) +
+  # --- 線 (ペアライン) ---
+  geom_line(
+    aes(group = id), 
+    color = "gray", alpha = 0.5, 
+    position = position_nudge(x = -0.15)
+  ) +
+  # --- 雨 (データ点) ---
+  geom_point(
+    aes(color = condition),
+    size = 2,
+    position = position_nudge(x = -0.15)
+  ) +
+  # --- 傘 (箱ひげ) ---
+  geom_boxplot(
+    width = 0.1, 
+    outlier.shape = NA, 
+    alpha = 0.7
+  ) +
+  # --- 「半分消える」と「端が切れる」の同時対策 ---
+  # 1. 密度関数の裾野が切れないように y軸を広げる
+  scale_y_continuous(expand = expansion(mult = c(0.15, 0.15))) +
+  # 2. 左右が切れないように x軸を広げる
+  scale_x_discrete(expand = expansion(add = c(0.7, 0.7))) +
+  theme_classic() +
+  theme(legend.position = "none")
